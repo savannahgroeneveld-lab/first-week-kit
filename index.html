@@ -1,0 +1,585 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>First-Week Survival Kit Builder · Ms. G's Room 30</title>
+<script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+<script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<style>html,body{margin:0;padding:0;background:#FBF7EF;}</style>
+</head>
+<body>
+<div id="root"><div style="padding:48px;font-family:system-ui,sans-serif;color:#15264F;font-weight:600;">Loading the kit…</div></div>
+<script type="text/babel" data-presets="react">
+const { useState, useMemo } = React;
+
+// ---------- Brand ----------
+const NAVY = "#15264F";
+const BLUE = "#5EC5E8";
+const CREAM = "#FBF7EF";
+const GRAY = "#6B7280";
+const LINE = "#E4DFD4";
+
+// ---------- Content generators ----------
+function syllabusAbout(voice) {
+  if (voice === "nononsense")
+    return "Here's the deal: you'll read closely, write often, and back up what you think with evidence. The work is real and so is the support. Do it, and you'll leave a stronger reader and writer than you walked in.";
+  if (voice === "funny")
+    return "We read stuff, we write stuff, and we argue about stuff (politely). Somewhere in there you get genuinely good at reading, writing, and not folding the second someone disagrees with you. That's the whole trick.";
+  return "This year we read like it matters, write like someone's going to read it, and talk like our ideas are worth defending — because they are. We'll build real skills, wrestle with real texts, and get a lot better at thinking out loud.";
+}
+
+function parentBody(voice, teacher, course, email, classroom, cls) {
+  const reach = `Best way to reach me is ${email || "my school email"}. I answer within 24–48 hours on school days.`;
+  const lms = `We'll use Google Classroom for assignments and updates${classroom ? ` — code ${classroom}` : ""}.`;
+  const heads = `If something's going on at home, you don't have to explain it — just tell me "heads up, it's a hard stretch," and I'll keep an extra eye out.`;
+  if (voice === "nononsense")
+    return [
+      `I'm ${teacher || "your student's teacher"}, and I've got your student for ${course} this year. I'm reaching out early on purpose — the families I hear from in week one are the ones I partner with best all year.`,
+      `Straight talk: your student will read things that stretch them and write more than they expect. That's the point. I'd rather they struggle productively and grow than coast and stay the same — and they'll be supported the whole way.`,
+      [reach, lms, heads],
+      `Glad to have your student in my room. Let's make it a good year.`,
+    ];
+  if (voice === "funny")
+    return [
+      `Hi — I'm ${teacher || "your student's teacher"}, lucky enough to have your student for ${course} this year. I'm emailing before the chaos starts because, honestly, the families I meet early are the ones things go smoothest with.`,
+      `Fair warning: your student will read things that make them think and write more than they're expecting. I promise it's on purpose, and I promise they won't be doing it alone. I'd take productive struggle over comfortable coasting any day.`,
+      [reach, lms, heads],
+      `Truly glad your student landed in my room. Here's to a good one.`,
+    ];
+  return [
+    `Hi — I'm ${teacher || "your student's teacher"}, and I'll have the privilege of teaching your student ${course} this year. I wanted to reach out before the year really gets going, because the families I hear from early are the ones I partner with best all year.`,
+    `Here's what I want you to know: your student will be expected to think, to read things that stretch them, and to write more than they probably expect — and they'll be supported every step of the way. I'd rather a student struggle productively and grow than coast and stay the same.`,
+    [reach, lms, heads],
+    `I'm genuinely glad your student is in my room this year. Let's make it a good one.`,
+  ];
+}
+
+function expectations(voice) {
+  if (voice === "nononsense") return "Three rules, that's it: be here, do the work, treat people right.";
+  if (voice === "funny") return "Three expectations, no fine print: show up, give it a real shot, and don't be a jerk.";
+  return "Three things, max: be here, try, and treat people right.";
+}
+
+// ---------- Small UI bits ----------
+function Field({ label, value, onChange, placeholder }) {
+  return (
+    <label style={{ display: "block", marginBottom: 14 }}>
+      <span style={{ display: "block", fontSize: 11, fontWeight: 700, letterSpacing: ".06em", textTransform: "uppercase", color: NAVY, marginBottom: 5 }}>{label}</span>
+      <input
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        placeholder={placeholder}
+        style={{ width: "100%", boxSizing: "border-box", padding: "9px 11px", border: `1.5px solid ${LINE}`, borderRadius: 8, fontSize: 14, fontFamily: "inherit", color: NAVY, background: "#fff", outline: "none" }}
+        onFocus={(e) => (e.target.style.borderColor = BLUE)}
+        onBlur={(e) => (e.target.style.borderColor = LINE)}
+      />
+    </label>
+  );
+}
+
+function Seg({ label, value, onChange, options }) {
+  return (
+    <div style={{ marginBottom: 14 }}>
+      <span style={{ display: "block", fontSize: 11, fontWeight: 700, letterSpacing: ".06em", textTransform: "uppercase", color: NAVY, marginBottom: 5 }}>{label}</span>
+      <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+        {options.map((o) => (
+          <button key={o.v} onClick={() => onChange(o.v)}
+            style={{ flex: "1 1 auto", padding: "7px 8px", borderRadius: 8, border: `1.5px solid ${value === o.v ? NAVY : LINE}`, background: value === o.v ? NAVY : "#fff", color: value === o.v ? "#fff" : NAVY, fontSize: 12.5, fontWeight: 600, cursor: "pointer", fontFamily: "inherit", whiteSpace: "nowrap" }}>
+            {o.l}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function Marker({ children }) {
+  return (
+    <span style={{ position: "relative", display: "inline-block", fontWeight: 800, color: NAVY, fontSize: 21, lineHeight: 1.2 }}>
+      <span style={{ position: "absolute", left: -3, right: -3, bottom: 2, height: "42%", background: BLUE, opacity: 0.55, zIndex: 0, borderRadius: 2 }} />
+      <span style={{ position: "relative", zIndex: 1 }}>{children}</span>
+    </span>
+  );
+}
+
+function Note({ children }) {
+  return (
+    <div style={{ fontFamily: "'Caveat', cursive", fontSize: 19, color: NAVY, background: "#fff", border: `1.5px dashed ${BLUE}`, borderRadius: 10, padding: "8px 14px", marginTop: 16, lineHeight: 1.35 }}>
+      {children}
+    </div>
+  );
+}
+
+const TABS = ["Syllabus", "Parent Letter", "Procedures", "Slides", "Supply List", "Week Plan", "Day 1 Engine"];
+
+function App() {
+  const [d, setD] = useState({
+    teacher: "", course: "English Language Arts", grade: "9th Grade", room: "", email: "", classroom: "",
+    voice: "warm", phones: "away",
+    wWrite: 40, wRead: 30, wPractice: 30,
+  });
+  const set = (k, v) => setD((p) => ({ ...p, [k]: v }));
+  const [tab, setTab] = useState("Syllabus");
+  const [copied, setCopied] = useState(false);
+
+  // AI extras
+  const [ai, setAi] = useState({ text: "", loading: false, label: "", err: "" });
+  const [diffPop, setDiffPop] = useState("newcomer ELLs");
+
+  const ph = (val, fallback) => (val && val.trim() ? val.trim() : fallback);
+  const T = ph(d.teacher, "Your Name");
+  const headLine = `${T} · Room ${ph(d.room, "##")} · ${ph(d.email, "your@email")}${d.classroom ? ` · ${d.classroom}` : ""}`;
+
+  async function askClaude(prompt, label) {
+    setAi({ text: "", loading: true, label, err: "" });
+    try {
+      const r = await fetch("/api/generate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ prompt }),
+      });
+      const data = await r.json();
+      if (!r.ok || data.error) throw new Error(data.error || "request failed");
+      setAi({ text: (data.text || "").trim(), loading: false, label, err: "" });
+    } catch (e) {
+      setAi({ text: "", loading: false, label, err: "Couldn't reach the AI helper just now — try again in a moment." });
+    }
+  }
+
+  // Plain-text export per tab (for the copy button)
+  const plain = useMemo(() => buildPlain(d, T, headLine, tab), [d, T, headLine, tab]);
+
+  function copy() {
+    navigator.clipboard?.writeText(plain).then(() => {
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1600);
+    });
+  }
+
+  const filled = [d.teacher, d.room, d.email].filter((x) => x && x.trim()).length;
+  const pct = Math.round((filled / 3) * 100);
+  const wsum = Number(d.wWrite || 0) + Number(d.wRead || 0) + Number(d.wPractice || 0);
+
+  return (
+    <div style={{ fontFamily: "'DM Sans', system-ui, sans-serif", background: CREAM, minHeight: "100vh", color: NAVY }}>
+      <style>{`@import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,700;0,9..40,800;1,9..40,500&family=Caveat:wght@500;600;700&display=swap');
+        * { box-sizing: border-box; }
+        .paper p { margin: 0 0 11px; }
+        .fade { animation: fade .4s ease both; }
+        @keyframes fade { from { opacity:0; transform: translateY(6px);} to {opacity:1; transform:none;} }
+        .printOnly { display: none; }
+        @media print {
+          @page { margin: 14mm; }
+          .screenOnly { display: none !important; }
+          .printOnly { display: block !important; }
+          .kitPage { page-break-after: always; }
+          .kitPage:last-child { page-break-after: auto; }
+        }`}</style>
+      <div className="screenOnly" style={{ position: "fixed", inset: 0, pointerEvents: "none", opacity: 0.04, zIndex: 0, backgroundImage: "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E\")" }} />
+
+      {/* Header */}
+      <div className="screenOnly" style={{ background: NAVY, color: "#fff", padding: "16px 22px", display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 10, position: "relative", zIndex: 1 }}>
+        <div>
+          <div style={{ fontSize: 10.5, letterSpacing: ".22em", textTransform: "uppercase", color: BLUE, fontWeight: 700 }}>Ms. G · Room 30</div>
+          <div style={{ fontSize: 22, fontWeight: 800, marginTop: 2 }}>First-Week Survival Kit <span style={{ color: BLUE }}>Builder</span></div>
+        </div>
+        <div style={{ textAlign: "right", minWidth: 180 }}>
+          <div style={{ fontSize: 12, color: BLUE, fontWeight: 600 }}>{pct === 100 ? "Ready to print. Go live your summer." : `Kit is ready — ${pct}% personalized`}</div>
+          <div style={{ height: 6, background: "rgba(255,255,255,.18)", borderRadius: 4, marginTop: 6, overflow: "hidden" }}>
+            <div style={{ height: "100%", width: `${Math.max(pct, 6)}%`, background: BLUE, transition: "width .3s" }} />
+          </div>
+        </div>
+      </div>
+
+      <div className="screenOnly" style={{ display: "flex", flexWrap: "wrap", alignItems: "flex-start", position: "relative", zIndex: 1 }}>
+        {/* Sidebar */}
+        <div style={{ flex: "1 1 320px", maxWidth: 380, padding: 22, borderRight: `1px solid ${LINE}` }}>
+          <div style={{ fontSize: 13, color: GRAY, marginBottom: 16, lineHeight: 1.45 }}>
+            Fill these four and every page below is finished. Skip them and you still get a complete kit — just with placeholders.
+          </div>
+          <Field label="Your name" value={d.teacher} onChange={(v) => set("teacher", v)} placeholder="Ms. Garza" />
+          <Field label="Room #" value={d.room} onChange={(v) => set("room", v)} placeholder="30" />
+          <Field label="School email" value={d.email} onChange={(v) => set("email", v)} placeholder="garza@district.org" />
+          <Field label="Google Classroom code (optional)" value={d.classroom} onChange={(v) => set("classroom", v)} placeholder="abc123" />
+          <div style={{ height: 1, background: LINE, margin: "6px 0 16px" }} />
+          <Field label="Course name" value={d.course} onChange={(v) => set("course", v)} placeholder="English 9" />
+          <Field label="Grade" value={d.grade} onChange={(v) => set("grade", v)} placeholder="9th Grade" />
+          <Seg label="Voice" value={d.voice} onChange={(v) => set("voice", v)} options={[{ v: "warm", l: "Warm" }, { v: "nononsense", l: "No-nonsense" }, { v: "funny", l: "Funny" }]} />
+          <Seg label="Phones" value={d.phones} onChange={(v) => set("phones", v)} options={[{ v: "away", l: "Away" }, { v: "limits", l: "With limits" }]} />
+          <div style={{ marginBottom: 6 }}>
+            <span style={{ display: "block", fontSize: 11, fontWeight: 700, letterSpacing: ".06em", textTransform: "uppercase", color: NAVY, marginBottom: 5 }}>Grade weights (%)</span>
+            <div style={{ display: "flex", gap: 8 }}>
+              {[["wWrite", "Writing"], ["wRead", "Reading"], ["wPractice", "Practice"]].map(([k, lbl]) => (
+                <label key={k} style={{ flex: 1, fontSize: 11, color: GRAY }}>
+                  {lbl}
+                  <input type="number" value={d[k]} onChange={(e) => set(k, e.target.value)} style={{ width: "100%", marginTop: 3, padding: "6px 8px", border: `1.5px solid ${LINE}`, borderRadius: 7, fontFamily: "inherit", color: NAVY }} />
+                </label>
+              ))}
+            </div>
+            {wsum !== 100 && (
+              <div style={{ marginTop: 6, fontSize: 11.5, color: "#B4452F" }}>These add to {wsum}% — nudge them to 100 if you want.</div>
+            )}
+          </div>
+        </div>
+
+        {/* Main */}
+        <div style={{ flex: "2 1 480px", padding: 22, minWidth: 320 }}>
+          <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 16 }}>
+            {TABS.map((t) => (
+              <button key={t} onClick={() => { setTab(t); setAi({ text: "", loading: false, label: "", err: "" }); }}
+                style={{ padding: "7px 13px", borderRadius: 999, border: `1.5px solid ${tab === t ? NAVY : LINE}`, background: tab === t ? NAVY : "#fff", color: tab === t ? "#fff" : NAVY, fontSize: 12.5, fontWeight: 600, cursor: "pointer", fontFamily: "inherit" }}>
+                {t}
+              </button>
+            ))}
+          </div>
+
+          <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", marginBottom: 14 }}>
+            <span style={{ background: NAVY, color: "#fff", borderRadius: 999, padding: "5px 12px", fontSize: 11.5, fontWeight: 700, letterSpacing: ".02em" }}>≈ 6 hours saved</span>
+            <span style={{ border: `1.5px solid ${LINE}`, color: NAVY, borderRadius: 999, padding: "5px 12px", fontSize: 11.5, fontWeight: 700 }}>6 pieces done</span>
+            <span style={{ border: `1.5px solid ${LINE}`, color: NAVY, borderRadius: 999, padding: "5px 12px", fontSize: 11.5, fontWeight: 700 }}>0 brackets left</span>
+          </div>
+
+          <div style={{ display: "flex", gap: 8, marginBottom: 14 }}>
+            {tab !== "Day 1 Engine" && (
+              <button onClick={copy} style={{ padding: "9px 16px", borderRadius: 9, border: "none", background: BLUE, color: NAVY, fontWeight: 800, fontSize: 13.5, cursor: "pointer", fontFamily: "inherit" }}>
+                {copied ? "Copied ✓" : "Copy this page"}
+              </button>
+            )}
+            <button onClick={() => window.print()} style={{ padding: "9px 16px", borderRadius: 9, border: "none", background: NAVY, color: "#fff", fontWeight: 800, fontSize: 13.5, cursor: "pointer", fontFamily: "inherit" }}>
+              ⬇ Download full kit (PDF)
+            </button>
+          </div>
+
+          {/* Paper */}
+          <div className="paper fade" key={tab + d.voice} style={{ background: "#fff", border: `1px solid ${LINE}`, borderRadius: 14, padding: "30px 32px", boxShadow: "0 10px 40px rgba(21,38,79,.06)", fontSize: 14.5, lineHeight: 1.55 }}>
+            {renderTab(tab, d, T, headLine)}
+          </div>
+
+          {/* AI extras */}
+          <AIPanel tab={tab} ai={ai} askClaude={askClaude} d={d} T={T} headLine={headLine} diffPop={diffPop} setDiffPop={setDiffPop} />
+        </div>
+      </div>
+
+      {/* Full-kit layout — only renders on print/PDF */}
+      <KitPrint d={d} T={T} headLine={headLine} />
+    </div>
+  );
+}
+
+// ---------- Tab renderers ----------
+function renderTab(tab, d, T, headLine) {
+  if (tab === "Syllabus") return <Syllabus d={d} T={T} headLine={headLine} />;
+  if (tab === "Parent Letter") return <ParentLetter d={d} T={T} />;
+  if (tab === "Procedures") return <Procedures d={d} />;
+  if (tab === "Slides") return <Slides d={d} T={T} />;
+  if (tab === "Supply List") return <Supplies d={d} />;
+  if (tab === "Week Plan") return <WeekPlan />;
+  if (tab === "Day 1 Engine") return <Day1Intro />;
+  return null;
+}
+
+function H({ tag, children }) {
+  return (
+    <>
+      <div style={{ fontSize: 10.5, letterSpacing: ".18em", textTransform: "uppercase", color: BLUE, fontWeight: 700, marginBottom: 10 }}>{tag}</div>
+      <Marker>{children}</Marker>
+    </>
+  );
+}
+
+function Syllabus({ d, T, headLine }) {
+  const w = { display: "grid", gridTemplateColumns: "1fr 70px 1.4fr", gap: 0, border: `1px solid ${LINE}`, borderRadius: 10, overflow: "hidden", margin: "14px 0" };
+  const cell = { padding: "9px 12px", borderTop: `1px solid ${LINE}`, fontSize: 13.5 };
+  return (
+    <div>
+      <H tag="Editable · Component 1">Course Syllabus</H>
+      <div style={{ marginTop: 12, fontWeight: 700, color: NAVY }}>{d.course} · {d.grade}</div>
+      <div style={{ color: GRAY, fontSize: 13, marginBottom: 18 }}>{headLine}</div>
+
+      <div style={{ fontWeight: 800, marginBottom: 4 }}>What this class is really about</div>
+      <p>{syllabusAbout(d.voice)}</p>
+
+      <div style={{ fontWeight: 800, margin: "14px 0 2px" }}>How grades work</div>
+      <div style={w}>
+        <div style={{ ...cell, borderTop: "none", fontWeight: 700, background: CREAM }}>Category</div>
+        <div style={{ ...cell, borderTop: "none", fontWeight: 700, background: CREAM, textAlign: "center" }}>Weight</div>
+        <div style={{ ...cell, borderTop: "none", fontWeight: 700, background: CREAM }}>What's in it</div>
+        <div style={cell}>Writing &amp; Projects</div><div style={{ ...cell, textAlign: "center", fontWeight: 700 }}>{d.wWrite}%</div><div style={cell}>Essays, narratives, major assignments</div>
+        <div style={cell}>Reading &amp; Discussion</div><div style={{ ...cell, textAlign: "center", fontWeight: 700 }}>{d.wRead}%</div><div style={cell}>Annotation, seminars, responses</div>
+        <div style={cell}>Practice &amp; Participation</div><div style={{ ...cell, textAlign: "center", fontWeight: 700 }}>{d.wPractice}%</div><div style={cell}>Daily work, effort, showing up</div>
+      </div>
+      <p style={{ fontSize: 13.5 }}><b>Late work:</b> Turn it in late for most of the credit — I'd rather have your thinking than a zero in the book. &nbsp;•&nbsp; <b>Revision:</b> Always open. Growth counts more than the first try.</p>
+
+      <div style={{ fontWeight: 800, margin: "14px 0 2px" }}>How we treat each other</div>
+      <p>This room runs on respect — for the work, for each other, and for yourself. Disagree with ideas, not people. Take risks. Ask for help early. You belong here.</p>
+
+      <div style={{ marginTop: 16, paddingTop: 14, borderTop: `1px solid ${LINE}`, fontSize: 13, color: GRAY }}>
+        We read the syllabus together: &nbsp; Student __________ &nbsp; Parent/Guardian __________ &nbsp; Date ______
+      </div>
+    </div>
+  );
+}
+
+function ParentLetter({ d, T }) {
+  const body = parentBody(d.voice, T, d.course, d.email || "my school email", d.classroom, d.classroom);
+  return (
+    <div>
+      <H tag="Editable · Component 2">Parent / Guardian Intro Letter</H>
+      <p style={{ marginTop: 14, fontWeight: 700 }}>Dear {d.course} Families,</p>
+      <p>{body[0]}</p>
+      <p>{body[1]}</p>
+      <div style={{ fontWeight: 700, margin: "4px 0" }}>A few things that help:</div>
+      <ul style={{ margin: "0 0 11px", paddingLeft: 20 }}>
+        {body[2].map((b, i) => <li key={i} style={{ marginBottom: 4 }}>{b}</li>)}
+      </ul>
+      <p>{body[3]}</p>
+      <p style={{ marginTop: 14 }}>Warmly,<br /><b>{T}</b></p>
+    </div>
+  );
+}
+
+function Procedures({ d }) {
+  const phone = d.phones === "away" ? "Phones go in the caddy — away and silent" : "Phones stay face-down and silent unless we're using them for class";
+  const block = ({ title, items }) => (
+    <div style={{ marginBottom: 14 }}>
+      <div style={{ fontWeight: 800, marginBottom: 4 }}>{title}</div>
+      <ul style={{ margin: 0, paddingLeft: 20 }}>{items.map((x, i) => <li key={i} style={{ marginBottom: 3 }}>{x}</li>)}</ul>
+    </div>
+  );
+  return (
+    <div>
+      <H tag="Print-and-go · Component 3">First-Day Procedures</H>
+      <p style={{ marginTop: 12, color: GRAY, fontStyle: "italic" }}>The first 10 minutes set the whole year.</p>
+      {block({ title: "When you walk in", items: ["Grab the entry task from the board and find your seat (chart by the door)", phone, "Start the Do Now silently — the first five minutes are yours"] })}
+      {block({ title: "During class", items: ["Need something? Raise a hand or use the signal we set on Day 1", "Bathroom / water: sign out, one at a time, not during direct instruction", "\"We're working\" = low voices, eyes on your own work or your group", "Finished work goes in the period tray on the turn-in shelf"] })}
+      {block({ title: "Before you leave", items: ["I dismiss you, not the bell — pack up when I say", `Missed a day? Check Google Classroom${d.classroom ? ` (${d.classroom})` : ""} first`, "Tomorrow bring: your book, a charged device, something to write with"] })}
+      <Note>Walk them through this on Day 1, then post it. Procedures taught out loud in week one = a calm room in week six.</Note>
+    </div>
+  );
+}
+
+function Slides({ d, T }) {
+  const rows = [
+    ["1 · Title", `${d.course}, ${T}, and a photo or something that's actually you`],
+    ["2 · About me", "3 true things + 1 surprising one — let them guess the lie"],
+    ["3 · Why ELA", "One honest sentence (skip the \"changing lives\" speech)"],
+    ["4 · This class", "The syllabus, in human language"],
+    ["5 · What I expect", expectations(d.voice)],
+    ["6 · From me", "I'll be fair, I'll help, I won't waste your time"],
+    ["7 · How we work", "The rhythm: reading, writing, talking"],
+    ["8 · First task", "Your Day-1 icebreaker → leads into the week"],
+  ];
+  return (
+    <div>
+      <H tag="Slide deck · Component 4">Meet-the-Teacher Slides</H>
+      <p style={{ marginTop: 12, color: GRAY }}>A short, human deck for Day 1. Keep it 6–8 slides — they tune out at slide 9.</p>
+      <div style={{ border: `1px solid ${LINE}`, borderRadius: 10, overflow: "hidden", marginTop: 6 }}>
+        {rows.map((r, i) => (
+          <div key={i} style={{ display: "grid", gridTemplateColumns: "120px 1fr", borderTop: i ? `1px solid ${LINE}` : "none" }}>
+            <div style={{ padding: "9px 12px", fontWeight: 700, background: CREAM, fontSize: 13 }}>{r[0]}</div>
+            <div style={{ padding: "9px 12px", fontSize: 13.5 }}>{r[1]}</div>
+          </div>
+        ))}
+      </div>
+      <Note>Middle and high schoolers can smell try-hard. Keep it real, a little funny, and not a single clip-art apple.</Note>
+    </div>
+  );
+}
+
+function Supplies({ d }) {
+  const grp = (t, items, sub) => (
+    <div style={{ marginBottom: 12 }}>
+      <div style={{ fontWeight: 800 }}>{t} {sub && <span style={{ fontWeight: 400, color: GRAY, fontSize: 13 }}>{sub}</span>}</div>
+      <ul style={{ margin: "4px 0 0", paddingLeft: 20 }}>{items.map((x, i) => <li key={i} style={{ marginBottom: 3 }}>{x}</li>)}</ul>
+    </div>
+  );
+  return (
+    <div>
+      <H tag="Editable · Component 5">Supply List</H>
+      <div style={{ marginTop: 12, color: GRAY, fontSize: 13, marginBottom: 12 }}>For {d.course} · {d.grade}</div>
+      {grp("Every day", ["A charged device / Chromebook", "Notebook or a binder section for ELA", "Pen or pencil", "An independent reading book — always"])}
+      {grp("Nice to have", ["Highlighters, sticky notes, earbuds"], "(optional)")}
+      {grp("Class wishlist", ["Tissues, hand sanitizer, extra pencils", "Amazon wishlist link"], "(optional)")}
+      <Note>No student is ever penalized for what they can't bring. I keep supplies for anyone who needs them — just ask.</Note>
+    </div>
+  );
+}
+
+function WeekPlan() {
+  const rows = [
+    ["Mon", "Set the tone", "Meet-the-Teacher deck, procedures walk-through, name tents, low-stakes \"who are you as a reader\" survey"],
+    ["Tue", "Build the room", "Community norms (built with them, not handed down), independent reading book intros"],
+    ["Wed", "First real text", "A short, high-interest piece — annotate together, model thinking out loud"],
+    ["Thu", "First writing", "Low-stakes write tied to Wednesday's text — they meet your feedback style early"],
+    ["Fri", "Make it stick", "Quick discussion warm-up, set the year's rhythm, exit reflection"],
+  ];
+  return (
+    <div>
+      <H tag="Print-and-go · Component 6">First Week at a Glance</H>
+      <p style={{ marginTop: 12, color: GRAY }}>A light, no-pressure map of week one — ELA-flavored and fully swappable.</p>
+      <div style={{ border: `1px solid ${LINE}`, borderRadius: 10, overflow: "hidden", marginTop: 6 }}>
+        {rows.map((r, i) => (
+          <div key={i} style={{ display: "grid", gridTemplateColumns: "54px 130px 1fr", borderTop: i ? `1px solid ${LINE}` : "none" }}>
+            <div style={{ padding: "9px 10px", fontWeight: 800, background: NAVY, color: "#fff", fontSize: 13 }}>{r[0]}</div>
+            <div style={{ padding: "9px 12px", fontWeight: 700, background: CREAM, fontSize: 13 }}>{r[1]}</div>
+            <div style={{ padding: "9px 12px", fontSize: 13 }}>{r[2]}</div>
+          </div>
+        ))}
+      </div>
+      <Note>Don't front-load rules for five days straight — they'll check out. Mix in a real text by Wednesday so they remember why they're here.</Note>
+    </div>
+  );
+}
+
+// ---------- Day 1 Engine intro ----------
+function Day1Intro() {
+  const items = [
+    ["Your Day-1 icebreaker", "Not \"two truths and a lie\" for the 400th time — something tied to reading and your room."],
+    ["The \"who are you as a reader\" survey", "Real questions that tell you who's in front of you, ready to print."],
+    ["Wednesday's first text + questions", "A short, high-interest piece for your grade with annotation questions written."],
+    ["Thursday's low-stakes write", "A prompt that gets them writing without the fear — tied to Wednesday."],
+  ];
+  return (
+    <div>
+      <H tag="AI co-teacher · the part nobody else builds">Day 1 Engine</H>
+      <p style={{ marginTop: 14, color: GRAY }}>
+        The old kit left the actual teaching blank — "[your Day-1 icebreaker]," "[a short high-interest piece]." That's the part that
+        eats your Sunday. This writes it for you, tuned to your grade and voice.
+      </p>
+      <div style={{ marginTop: 8 }}>
+        {items.map((it, i) => (
+          <div key={i} style={{ display: "flex", gap: 12, padding: "12px 0", borderTop: i ? `1px solid ${LINE}` : "none" }}>
+            <div style={{ width: 26, height: 26, flexShrink: 0, borderRadius: 7, background: BLUE, color: NAVY, fontWeight: 800, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 14 }}>{i + 1}</div>
+            <div>
+              <div style={{ fontWeight: 800 }}>{it[0]}</div>
+              <div style={{ color: GRAY, fontSize: 13.5 }}>{it[1]}</div>
+            </div>
+          </div>
+        ))}
+      </div>
+      <Note>Hit a button below. It writes the guts of week one in your voice — then drops into the kit you're already holding.</Note>
+    </div>
+  );
+}
+
+// ---------- Full-kit print / PDF layout ----------
+function KitPrint({ d, T, headLine }) {
+  const Page = ({ children }) => <div className="kitPage">{children}</div>;
+  return (
+    <div className="printOnly" style={{ fontFamily: "'DM Sans', sans-serif", color: NAVY }}>
+      <div className="kitPage" style={{ background: NAVY, color: "#fff", borderRadius: 16, padding: "60px 44px", minHeight: 520 }}>
+        <div style={{ fontSize: 12, letterSpacing: ".24em", textTransform: "uppercase", color: BLUE, fontWeight: 700 }}>Ms. G · Room 30</div>
+        <div style={{ fontSize: 44, fontWeight: 800, lineHeight: 1.05, marginTop: 70 }}>The First-Week<br />Survival Kit</div>
+        <div style={{ fontSize: 16, color: "#cdd6e8", marginTop: 18, maxWidth: 460, lineHeight: 1.5 }}>
+          Six done-for-you pieces, finished and ready to walk in with. For 6–12 ELA.
+        </div>
+        <div style={{ marginTop: 90, fontFamily: "'Caveat', cursive", fontSize: 26, color: BLUE }}>Built for {T} · Room {d.room || "##"}</div>
+        <div style={{ fontSize: 12, color: "#94a3c4", marginTop: 6 }}>{d.course} · {d.grade}</div>
+      </div>
+      <Page><Syllabus d={d} T={T} headLine={headLine} /></Page>
+      <Page><ParentLetter d={d} T={T} /></Page>
+      <Page><Procedures d={d} /></Page>
+      <Page><Slides d={d} T={T} /></Page>
+      <Page><Supplies d={d} /></Page>
+      <Page><WeekPlan /></Page>
+    </div>
+  );
+}
+
+// ---------- AI panel ----------
+function AIPanel({ tab, ai, askClaude, d, T, headLine, diffPop, setDiffPop }) {
+  const buttons = [];
+  if (tab === "Parent Letter") {
+    const body = parentBody(d.voice, T, d.course, d.email || "my school email", d.classroom, d.classroom);
+    const letter = `Dear ${d.course} Families,\n${body[0]}\n${body[1]}\n${body[2].join(" ")}\n${body[3]}\nWarmly, ${T}`;
+    buttons.push({ label: "Translate to Spanish", run: () => askClaude(`Translate this teacher welcome letter into warm, natural, professional Spanish for families. Keep the tone friendly and human, not robotic. Return only the Spanish letter:\n\n${letter}`, "Spanish version") });
+    buttons.push({ label: "Make it a 200-word email", run: () => askClaude(`Rewrite this as a warm, professional welcome email to families, about 200 words, ${d.voice} tone. Include a subject line. Return only the email:\n\n${letter}`, "Email version") });
+  }
+  if (tab === "Slides") {
+    buttons.push({ label: "Generate a 5-minute spoken script", run: () => askClaude(`Write a 5-minute spoken Meet-the-Teacher script for the first day, in a ${d.voice} voice, for ${d.grade} ELA. Teacher name is ${T}, course is ${d.course}. Follow this slide order: title, about me (3 truths + 1 lie), why ELA in one honest sentence, the class in human language, three expectations, what they can expect from me, how we work, and a Day-1 first task. Sound like a real human teacher, not a script template. Return only the script.`, "Spoken script") });
+  }
+  if (tab === "Week Plan") {
+    buttons.push({ label: `Differentiate for ${diffPop}`, run: () => askClaude(`Adapt this first-week ELA plan for ${diffPop}. Keep the same 5-day structure (Set the tone / Build the room / First real text / First writing / Make it stick) but adjust supports, pacing, and tasks. Be concrete and classroom-ready. Return the adapted 5-day plan only:\n\nMon: Meet-the-Teacher deck, procedures, name tents, reader survey.\nTue: community norms, independent reading intros.\nWed: short high-interest text, annotate together, model thinking aloud.\nThu: low-stakes write tied to Wed's text.\nFri: discussion warm-up, set the rhythm, exit reflection.`, `Differentiated for ${diffPop}`) });
+  }
+  if (tab === "Syllabus") {
+    buttons.push({ label: "Tighten to under one page in my voice", run: () => askClaude(`Rewrite this syllabus to fit under one page, ${d.voice} voice, ${d.grade} ELA. Keep it warm and clear. Return only the syllabus:\n\nCourse: ${d.course} · ${d.grade}\nAbout: ${syllabusAbout(d.voice)}\nGrades: Writing & Projects ${d.wWrite}%, Reading & Discussion ${d.wRead}%, Practice & Participation ${d.wPractice}%. Late work accepted for most credit; revision always open.\nHow we treat each other: respect for the work, each other, yourself; disagree with ideas not people.`, "One-page syllabus") });
+  }
+
+  if (tab === "Day 1 Engine") {
+    const ctx = `${d.grade} ${d.course}, ${d.voice} teacher voice. Sound like a real human teacher (truth-teller, anti-fluff), not a worksheet. Be concrete and classroom-ready.`;
+    buttons.push({ label: "Build my Day-1 icebreaker", run: () => askClaude(`Write a 15-minute Day-1 icebreaker for ${ctx} It should connect to reading/identity (not generic "two truths and a lie"), include exact steps, timing, and what the teacher says. Return only the activity.`, "Day-1 icebreaker") });
+    buttons.push({ label: "Write the reader survey", run: () => askClaude(`Write a short "Who are you as a reader?" survey for ${ctx} 8-10 questions, mix of scaled and open, designed to actually tell the teacher who's in the room. Print-ready. Return only the survey.`, "Reader survey") });
+    buttons.push({ label: "Pick Wednesday's text + questions", run: () => askClaude(`Recommend ONE short, high-interest, accessible text (essay/article/poem/short story excerpt, public-domain or widely available) good for week one of ${ctx} Give: title + author + why it works + 5 annotation questions that model thinking aloud. Return only that.`, "Wednesday's text + questions") });
+    buttons.push({ label: "Write Thursday's low-stakes write", run: () => askClaude(`Write a low-stakes first writing prompt for ${ctx} tied to a short text read the day before. It should feel safe (no grades-fear), invite a real voice, and let the teacher introduce their feedback style. Include the prompt, expected length, and one sentence of teacher framing. Return only that.`, "Thursday's write") });
+    buttons.push({ label: "★ Build the whole week's guts", run: () => askClaude(`Write the full lesson guts for week one of ${ctx} In order: (1) a Day-1 icebreaker tied to reading, (2) a short reader survey, (3) Wednesday's recommended short text with 5 annotation questions, (4) Thursday's low-stakes write prompt. Keep each tight and classroom-ready. Use clear headers. Return only the content.`, "Full week's guts") });
+  }
+
+  if (buttons.length === 0) return null;
+
+  return (
+    <div style={{ marginTop: 18, background: "#fff", border: `1.5px solid ${LINE}`, borderRadius: 14, padding: "16px 18px" }}>
+      <div style={{ fontSize: 10.5, letterSpacing: ".16em", textTransform: "uppercase", color: BLUE, fontWeight: 700, marginBottom: 4 }}>{tab === "Day 1 Engine" ? "Day 1 Engine — write the lesson guts" : "Make It Yours — done for you"}</div>
+      <div style={{ fontSize: 13, color: GRAY, marginBottom: 12 }}>{tab === "Day 1 Engine" ? "Pick one, or build the whole week at once. Tuned to your grade and voice." : "The stuff page 9 told you to go do in ChatGPT. This does it."}</div>
+      {tab === "Week Plan" && (
+        <div style={{ marginBottom: 10 }}>
+          <select value={diffPop} onChange={(e) => setDiffPop(e.target.value)} style={{ padding: "7px 10px", borderRadius: 8, border: `1.5px solid ${LINE}`, fontFamily: "inherit", color: NAVY, fontSize: 13 }}>
+            {["newcomer ELLs", "honors", "co-taught / inclusion", "mixed levels", "block schedule"].map((o) => <option key={o}>{o}</option>)}
+          </select>
+        </div>
+      )}
+      <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+        {buttons.map((b, i) => (
+          <button key={i} onClick={b.run} disabled={ai.loading}
+            style={{ padding: "9px 14px", borderRadius: 9, border: "none", background: ai.loading ? "#cfd6e2" : NAVY, color: "#fff", fontWeight: 700, fontSize: 13, cursor: ai.loading ? "default" : "pointer", fontFamily: "inherit" }}>
+            {b.label}
+          </button>
+        ))}
+      </div>
+      {ai.loading && <div style={{ marginTop: 14, color: GRAY, fontFamily: "'Caveat', cursive", fontSize: 19 }}>working on it…</div>}
+      {ai.err && <div style={{ marginTop: 14, color: "#B4452F", fontSize: 13 }}>{ai.err}</div>}
+      {ai.text && !ai.loading && (
+        <div style={{ marginTop: 14 }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6 }}>
+            <span style={{ fontWeight: 700, fontSize: 13 }}>{ai.label}</span>
+            <button onClick={() => navigator.clipboard?.writeText(ai.text)} style={{ padding: "5px 11px", borderRadius: 7, border: `1.5px solid ${LINE}`, background: "#fff", color: NAVY, fontWeight: 700, fontSize: 12, cursor: "pointer", fontFamily: "inherit" }}>Copy</button>
+          </div>
+          <div style={{ whiteSpace: "pre-wrap", background: CREAM, border: `1px solid ${LINE}`, borderRadius: 10, padding: "14px 16px", fontSize: 13.5, lineHeight: 1.55 }}>{ai.text}</div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ---------- plain text export ----------
+function buildPlain(d, T, headLine, tab) {
+  if (tab === "Syllabus") {
+    return `COURSE SYLLABUS\n${d.course} · ${d.grade}\n${headLine}\n\nWHAT THIS CLASS IS REALLY ABOUT\n${syllabusAbout(d.voice)}\n\nHOW GRADES WORK\nWriting & Projects — ${d.wWrite}% — Essays, narratives, major assignments\nReading & Discussion — ${d.wRead}% — Annotation, seminars, responses\nPractice & Participation — ${d.wPractice}% — Daily work, effort, showing up\nLate work: Turn it in late for most of the credit. Revision: Always open.\n\nHOW WE TREAT EACH OTHER\nThis room runs on respect — for the work, for each other, and for yourself. Disagree with ideas, not people. Take risks. Ask for help early. You belong here.`;
+  }
+  if (tab === "Parent Letter") {
+    const body = parentBody(d.voice, T, d.course, d.email || "my school email", d.classroom, d.classroom);
+    return `Dear ${d.course} Families,\n\n${body[0]}\n\n${body[1]}\n\nA few things that help:\n- ${body[2].join("\n- ")}\n\n${body[3]}\n\nWarmly,\n${T}`;
+  }
+  if (tab === "Procedures") {
+    const phone = d.phones === "away" ? "Phones go in the caddy — away and silent" : "Phones stay face-down and silent unless we're using them for class";
+    return `FIRST-DAY PROCEDURES\n\nWHEN YOU WALK IN\n- Grab the entry task from the board and find your seat\n- ${phone}\n- Start the Do Now silently\n\nDURING CLASS\n- Raise a hand or use the Day-1 signal\n- Bathroom/water: sign out, one at a time\n- "We're working" = low voices, eyes on your work\n- Finished work goes in the period tray\n\nBEFORE YOU LEAVE\n- I dismiss you, not the bell\n- Missed a day? Check Google Classroom${d.classroom ? ` (${d.classroom})` : ""}\n- Tomorrow bring: book, charged device, something to write with`;
+  }
+  if (tab === "Supply List") {
+    return `SUPPLY LIST — ${d.course} · ${d.grade}\n\nEVERY DAY\n- Charged device\n- Notebook or binder section for ELA\n- Pen or pencil\n- Independent reading book\n\nNICE TO HAVE\n- Highlighters, sticky notes, earbuds\n\nCLASS WISHLIST (optional)\n- Tissues, hand sanitizer, extra pencils\n\nNo student is ever penalized for what they can't bring.`;
+  }
+  if (tab === "Slides") {
+    return `MEET-THE-TEACHER SLIDES (6–8 slides)\n1. Title — ${d.course}, ${T}\n2. About me — 3 truths + 1 lie\n3. Why ELA — one honest sentence\n4. This class — syllabus in human language\n5. What I expect — ${expectations(d.voice)}\n6. From me — fair, helpful, won't waste your time\n7. How we work — reading, writing, talking\n8. First task — Day-1 icebreaker`;
+  }
+  if (tab === "Week Plan") {
+    return `FIRST WEEK AT A GLANCE\nMon — Set the tone: deck, procedures, name tents, reader survey\nTue — Build the room: community norms, reading book intros\nWed — First real text: annotate together, model thinking aloud\nThu — First writing: low-stakes write tied to Wed's text\nFri — Make it stick: discussion warm-up, exit reflection`;
+  }
+  return "";
+}
+
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+
+</script>
+</body>
+</html>
